@@ -6,8 +6,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useAppStore } from "@/store/app-store";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import {
+  DEFAULT_REMINDER_FREQUENCY,
+  evaluateReminder,
+  getFrequencyDescription,
+  markReminderSent,
+  REMINDER_FREQUENCY_OPTIONS,
+} from "@/lib/reminders";
+import type { ReminderFrequency } from "@/lib/types";
 
 type PermissionState = "granted" | "denied" | "default" | "unsupported";
 
@@ -24,6 +39,10 @@ export function NotificationSettings() {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [permission, setPermission] = useState<PermissionState>("default");
 
+  const reminderFrequency =
+    settings?.reminderFrequency ?? DEFAULT_REMINDER_FREQUENCY;
+  const reminderTime = settings?.reminderTime ?? "10:00";
+
   useEffect(() => {
     setPermission(getNotificationPermission());
   }, []);
@@ -34,20 +53,16 @@ export function NotificationSettings() {
     if (!settings?.notificationsEnabled) return;
 
     const checkReminder = () => {
-      const now = new Date();
-      const [hours, minutes] = (settings.reminderTime || "10:00").split(":");
-      const currentMinutes = now.getHours() * 60 + now.getMinutes();
-      const reminderMinutes = parseInt(hours) * 60 + parseInt(minutes);
-      const today = now.toISOString().split("T")[0];
-      const lastShown = localStorage.getItem("sahil180-last-reminder");
+      if (getNotificationPermission() !== "granted") return;
 
-      if (
-        currentMinutes === reminderMinutes &&
-        lastShown !== today &&
-        getNotificationPermission() === "granted"
-      ) {
+      const { shouldSend, slotKey } = evaluateReminder(
+        reminderFrequency,
+        reminderTime
+      );
+
+      if (shouldSend) {
         new Notification(APP_NAME, { body: APP_TAGLINE });
-        localStorage.setItem("sahil180-last-reminder", today);
+        markReminderSent(slotKey);
       }
     };
 
@@ -56,7 +71,11 @@ export function NotificationSettings() {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [settings?.notificationsEnabled, settings?.reminderTime]);
+  }, [
+    settings?.notificationsEnabled,
+    reminderTime,
+    reminderFrequency,
+  ]);
 
   const handleToggle = async (enabled: boolean) => {
     await updateSettings({ notificationsEnabled: enabled });
@@ -86,13 +105,13 @@ export function NotificationSettings() {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base font-medium">
           <Bell className="h-4 w-4" />
-          Daily Reminder
+          Reminders
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <Label htmlFor="notifications" className="cursor-pointer">
-            Enable reminder
+            Enable reminders
           </Label>
           <Switch
             id="notifications"
@@ -106,14 +125,50 @@ export function NotificationSettings() {
         )}
 
         {settings?.notificationsEnabled && (
-          <div className="space-y-2">
-            <Label htmlFor="reminderTime">Reminder time</Label>
-            <Input
-              id="reminderTime"
-              type="time"
-              value={settings.reminderTime}
-              onChange={(e) => updateSettings({ reminderTime: e.target.value })}
-            />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="reminderFrequency">Frequency</Label>
+              <Select
+                value={reminderFrequency}
+                onValueChange={(value) =>
+                  updateSettings({
+                    reminderFrequency: value as ReminderFrequency,
+                  })
+                }
+              >
+                <SelectTrigger id="reminderFrequency" className="w-full">
+                  <SelectValue placeholder="Choose frequency" />
+                </SelectTrigger>
+                <SelectContent>
+                  {REMINDER_FREQUENCY_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {getFrequencyDescription(reminderFrequency, reminderTime)}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="reminderTime">
+                {reminderFrequency === "once_daily" ||
+                reminderFrequency === "twice_daily"
+                  ? "Start time"
+                  : "First reminder time"}
+              </Label>
+              <Input
+                id="reminderTime"
+                type="time"
+                value={reminderTime}
+                onChange={(e) =>
+                  updateSettings({ reminderTime: e.target.value })
+                }
+              />
+            </div>
+
             <p className="text-xs text-muted-foreground">
               Message: &quot;{APP_TAGLINE}&quot;
             </p>

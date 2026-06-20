@@ -22,10 +22,18 @@ export interface DailyEntry {
   starsEarned: number;
 }
 
+export type ReminderFrequency =
+  | "once_daily"
+  | "twice_daily"
+  | "every_2h"
+  | "every_4h"
+  | "every_6h";
+
 export interface AppSettings {
   id: number;
   notificationsEnabled: boolean;
   reminderTime: string;
+  reminderFrequency: ReminderFrequency;
   recoveryModeActive: boolean;
   recoveryModeDate: string;
   initialized: boolean;
