@@ -2,7 +2,9 @@
   "name": "180 Degree",
   "short_name": "180 Degree",
   "description": "Show up today.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",
   "theme_color": "#0a0a0a",
@@ -13,6 +15,21 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Today's progress",
+      "short_name": "Widget",
+      "description": "Quick glance at stars, streak, and tasks left",
+      "url": "/widget",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
     }
   ]
 }

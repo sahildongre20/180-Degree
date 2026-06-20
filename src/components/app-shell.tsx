@@ -22,6 +22,15 @@ const navItems = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const isWidgetRoute = pathname === "/widget";
+
+  if (isWidgetRoute) {
+    return (
+      <div className="min-h-dvh bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-background">

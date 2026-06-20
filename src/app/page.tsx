@@ -1,6 +1,7 @@
 "use client";
 
 import { DashboardStats } from "@/components/dashboard-stats";
+import { IosPwaWidget } from "@/components/ios-pwa-widget";
 import { RecoveryModePanel } from "@/components/recovery-mode-panel";
 import { TaskList } from "@/components/task-list";
 import { WarningBanner } from "@/components/warning-banner";
@@ -17,6 +18,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
+      <IosPwaWidget />
       {showNeverMissTwice && <WarningBanner />}
       <DashboardStats />
       <RecoveryModePanel />
