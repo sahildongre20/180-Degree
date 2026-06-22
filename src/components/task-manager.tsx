@@ -18,7 +18,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useAppStore } from "@/store/app-store";
 import type { Task } from "@/lib/types";
+import { DEFAULT_TASK_REMINDER } from "@/lib/task-reminders";
 import { NotificationSettings } from "@/components/notification-settings";
+import { TaskReminderSettings } from "@/components/task-reminder-settings";
 
 const emptyTask = {
   name: "",
@@ -28,7 +30,15 @@ const emptyTask = {
   recoveryDescription: "",
   recoveryStarValue: 0.5,
   active: true,
+  ...DEFAULT_TASK_REMINDER,
 };
+
+async function requestNotificationPermission(): Promise<void> {
+  if (typeof window === "undefined" || !("Notification" in window)) return;
+  if (Notification.permission === "default") {
+    await Notification.requestPermission();
+  }
+}
 
 export function TaskManager() {
   const tasks = useAppStore((s) => s.tasks);
@@ -56,6 +66,11 @@ export function TaskManager() {
       recoveryDescription: task.recoveryDescription,
       recoveryStarValue: task.recoveryStarValue,
       active: task.active,
+      reminderEnabled: task.reminderEnabled ?? false,
+      reminderTime: task.reminderTime ?? DEFAULT_TASK_REMINDER.reminderTime,
+      reminderFrequency:
+        task.reminderFrequency ?? DEFAULT_TASK_REMINDER.reminderFrequency,
+      reminderDays: task.reminderDays ?? [...DEFAULT_TASK_REMINDER.reminderDays],
     });
     setDialogOpen(true);
   };
@@ -107,6 +122,11 @@ export function TaskManager() {
                   {!task.active && (
                     <Badge variant="outline" className="text-[10px]">
                       Inactive
+                    </Badge>
+                  )}
+                  {task.reminderEnabled && (
+                    <Badge variant="outline" className="text-[10px]">
+                      Reminder
                     </Badge>
                   )}
                 </div>
@@ -169,11 +189,14 @@ export function TaskManager() {
                 id="starValue"
                 type="number"
                 min={0.5}
-                max={4}
                 step={0.5}
                 value={form.starValue}
+                onFocus={(e) => e.target.select()}
                 onChange={(e) =>
-                  setForm({ ...form, starValue: parseFloat(e.target.value) || 1 })
+                  setForm({
+                    ...form,
+                    starValue: parseFloat(e.target.value) || 1,
+                  })
                 }
               />
             </div>
@@ -186,6 +209,19 @@ export function TaskManager() {
                 onCheckedChange={(active) => setForm({ ...form, active })}
               />
             </div>
+
+            <TaskReminderSettings
+              value={{
+                reminderEnabled: form.reminderEnabled,
+                reminderTime: form.reminderTime,
+                reminderFrequency: form.reminderFrequency,
+                reminderDays: form.reminderDays,
+              }}
+              onChange={(reminderFields) =>
+                setForm({ ...form, ...reminderFields })
+              }
+              onRequestPermission={requestNotificationPermission}
+            />
           </div>
 
           <DialogFooter className="flex-col gap-2 sm:flex-col">

@@ -5,14 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useAppStore } from "@/store/app-store";
-import { MAX_RECOVERY_STARS } from "@/lib/constants";
+import { getMaxRecoveryStars } from "@/lib/stats";
 
 export function RecoveryModePanel() {
   const settings = useAppStore((s) => s.settings);
+  const tasks = useAppStore((s) => s.tasks);
   const enableRecoveryMode = useAppStore((s) => s.enableRecoveryMode);
   const disableRecoveryMode = useAppStore((s) => s.disableRecoveryMode);
 
   const isActive = settings?.recoveryModeActive ?? false;
+  const maxRecoveryStars = getMaxRecoveryStars(tasks);
 
   if (isActive) {
     return (
@@ -24,7 +26,7 @@ export function RecoveryModePanel() {
                 Recovery Mode
               </Badge>
               <p className="text-sm text-blue-100/80">
-                Smaller tasks active. Max {MAX_RECOVERY_STARS} stars today.
+                Smaller tasks active. Max {maxRecoveryStars} stars today.
               </p>
             </div>
             <Button

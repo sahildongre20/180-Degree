@@ -1,10 +1,8 @@
 import type { Task } from "./types";
+import { DEFAULT_TASK_REMINDER } from "./task-reminders";
 
 export const APP_NAME = "180 Degree";
 export const APP_TAGLINE = "Show up today.";
-export const MAX_DAILY_STARS = 4;
-export const MAX_RECOVERY_STARS = 2;
-export const LOW_SCORE_THRESHOLD = 2;
 
 export const DEFAULT_TASKS: Omit<Task, "id" | "createdAt">[] = [
   {
@@ -17,6 +15,7 @@ export const DEFAULT_TASKS: Omit<Task, "id" | "createdAt">[] = [
     isDefault: true,
     active: true,
     sortOrder: 0,
+    ...DEFAULT_TASK_REMINDER,
   },
   {
     name: "Product Management Study",
@@ -28,6 +27,7 @@ export const DEFAULT_TASKS: Omit<Task, "id" | "createdAt">[] = [
     isDefault: true,
     active: true,
     sortOrder: 1,
+    ...DEFAULT_TASK_REMINDER,
   },
   {
     name: "Protein Target",
@@ -39,6 +39,7 @@ export const DEFAULT_TASKS: Omit<Task, "id" | "createdAt">[] = [
     isDefault: true,
     active: true,
     sortOrder: 2,
+    ...DEFAULT_TASK_REMINDER,
   },
   {
     name: "Sleep Before 2 AM",
@@ -50,12 +51,6 @@ export const DEFAULT_TASKS: Omit<Task, "id" | "createdAt">[] = [
     isDefault: true,
     active: true,
     sortOrder: 3,
+    ...DEFAULT_TASK_REMINDER,
   },
 ];
-
-export const WEEKLY_RATINGS = {
-  excellent: { min: 24, max: 28, label: "Excellent" as const },
-  good: { min: 18, max: 23, label: "Good" as const },
-  needsImprovement: { min: 12, max: 17, label: "Needs Improvement" as const },
-  recoveryNeeded: { min: 0, max: 11, label: "Recovery Needed" as const },
-};

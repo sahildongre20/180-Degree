@@ -6,12 +6,15 @@ import {
   getConsistencyScore,
   getDayStars,
   getIdentityStats,
+  getMaxDailyStars,
+  getMaxRecoveryStars,
   getMonthlyAnalytics,
   getWeeklyReview,
   shouldShowNeverMissTwice,
   triggerHaptic,
 } from "@/lib/stats";
-import { MAX_DAILY_STARS, MAX_RECOVERY_STARS } from "@/lib/constants";
+import { getRandomMotivationalMessage } from "@/lib/motivational-messages";
+import { DEFAULT_TASK_REMINDER } from "@/lib/task-reminders";
 import type {
   AppSettings,
   DailyEntry,
@@ -29,6 +32,9 @@ interface AppState {
   isInitialized: boolean;
   showStarAnimation: boolean;
   lastStarCount: number;
+  lastStarsEarned: number;
+  completionMessage: string;
+  completedTaskName: string;
 
   initialize: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -55,12 +61,15 @@ function computeStarsForToggle(
   isRecovery: boolean,
   currentDayStars: number,
   willComplete: boolean,
-  currentEntryStars: number
+  currentEntryStars: number,
+  tasks: Task[]
 ): number {
   if (!willComplete) return 0;
 
   const starValue = isRecovery ? task.recoveryStarValue : task.starValue;
-  const maxStars = isRecovery ? MAX_RECOVERY_STARS : MAX_DAILY_STARS;
+  const maxStars = isRecovery
+    ? getMaxRecoveryStars(tasks)
+    : getMaxDailyStars(tasks);
   const remaining = maxStars - (currentDayStars - currentEntryStars);
 
   return Math.min(starValue, remaining);
@@ -74,6 +83,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   isInitialized: false,
   showStarAnimation: false,
   lastStarCount: 0,
+  lastStarsEarned: 0,
+  completionMessage: "",
+  completedTaskName: "",
 
   initialize: async () => {
     set({ isLoading: true });
@@ -115,7 +127,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       isRecovery,
       dayStats.stars,
       willComplete,
-      existing?.starsEarned ?? 0
+      existing?.starsEarned ?? 0,
+      tasks
     );
 
     if (existing?.id) {
@@ -143,6 +156,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({
         showStarAnimation: true,
         lastStarCount: newDayStats.stars,
+        lastStarsEarned: starsEarned,
+        completionMessage: getRandomMotivationalMessage(),
+        completedTaskName: isRecovery ? task.recoveryName : task.name,
       });
     }
 
@@ -169,6 +185,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   addTask: async (taskData) => {
     const { tasks } = get();
     const task: Task = {
+      ...DEFAULT_TASK_REMINDER,
       ...taskData,
       id: crypto.randomUUID(),
       isDefault: false,

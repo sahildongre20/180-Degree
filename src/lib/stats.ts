@@ -8,12 +8,6 @@ import {
   startOfWeek,
   subDays,
 } from "date-fns";
-import {
-  LOW_SCORE_THRESHOLD,
-  MAX_DAILY_STARS,
-  MAX_RECOVERY_STARS,
-  WEEKLY_RATINGS,
-} from "./constants";
 import type {
   ConsistencyRating,
   DailyEntry,
@@ -23,6 +17,36 @@ import type {
   Task,
   WeeklyReview,
 } from "./types";
+
+export function getMaxDailyStars(tasks: Task[]): number {
+  return tasks
+    .filter((task) => task.active)
+    .reduce((sum, task) => sum + task.starValue, 0);
+}
+
+export function getMaxRecoveryStars(tasks: Task[]): number {
+  return tasks
+    .filter((task) => task.active)
+    .reduce((sum, task) => sum + task.recoveryStarValue, 0);
+}
+
+export function getLowScoreThreshold(maxDailyStars: number): number {
+  if (maxDailyStars <= 0) return 0;
+  return Math.max(1, Math.floor(maxDailyStars * 0.5));
+}
+
+function getWeeklyRating(
+  totalStars: number,
+  maxStars: number
+): WeeklyReview["rating"] {
+  if (maxStars <= 0) return "Recovery Needed";
+
+  const ratio = totalStars / maxStars;
+  if (ratio >= 0.85) return "Excellent";
+  if (ratio >= 0.65) return "Good";
+  if (ratio >= 0.45) return "Needs Improvement";
+  return "Recovery Needed";
+}
 
 export function getConsistencyRating(score: number): ConsistencyRating {
   if (score >= 90) return "Elite";
@@ -41,7 +65,9 @@ export function getDayStars(
   const activeTasks = tasks.filter((t) => t.active);
   const isRecovery = dayEntries.some((e) => e.isRecovery);
   const stars = dayEntries.reduce((sum, e) => sum + e.starsEarned, 0);
-  const maxStars = isRecovery ? MAX_RECOVERY_STARS : MAX_DAILY_STARS;
+  const maxStars = isRecovery
+    ? getMaxRecoveryStars(tasks)
+    : getMaxDailyStars(tasks);
 
   return {
     date,
@@ -152,10 +178,11 @@ export function shouldShowNeverMissTwice(
 
   const yesterdayStats = getDayStars(yesterday, entries, tasks);
   const dayBeforeStats = getDayStars(dayBefore, entries, tasks);
+  const threshold = getLowScoreThreshold(getMaxDailyStars(tasks));
 
   return (
-    yesterdayStats.stars < LOW_SCORE_THRESHOLD &&
-    dayBeforeStats.stars < LOW_SCORE_THRESHOLD
+    yesterdayStats.stars < threshold &&
+    dayBeforeStats.stars < threshold
   );
 }
 
@@ -171,13 +198,8 @@ export function getWeeklyReview(
   );
 
   const totalStars = days.reduce((sum, d) => sum + d.stars, 0);
-  const maxStars = days.length * MAX_DAILY_STARS;
-
-  let rating: WeeklyReview["rating"] = "Recovery Needed";
-  if (totalStars >= WEEKLY_RATINGS.excellent.min) rating = "Excellent";
-  else if (totalStars >= WEEKLY_RATINGS.good.min) rating = "Good";
-  else if (totalStars >= WEEKLY_RATINGS.needsImprovement.min)
-    rating = "Needs Improvement";
+  const maxStars = days.reduce((sum, d) => sum + d.maxStars, 0);
+  const rating = getWeeklyRating(totalStars, maxStars);
 
   const trackedDays = days.filter((d) => d.stars > 0);
   const bestDay =
@@ -212,7 +234,10 @@ export function getMonthlyAnalytics(
     (sum, date) => sum + getDayStars(date, entries, tasks).stars,
     0
   );
-  const maxPossibleStars = monthDates.length * MAX_DAILY_STARS;
+  const maxPossibleStars = monthDates.reduce(
+    (sum, date) => sum + getDayStars(date, entries, tasks).maxStars,
+    0
+  );
   const completionPercentage =
     maxPossibleStars > 0
       ? Math.round((monthlyStars / maxPossibleStars) * 100)

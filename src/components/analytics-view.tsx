@@ -10,11 +10,14 @@ import {
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAppStore } from "@/store/app-store";
+import { getMaxDailyStars } from "@/lib/stats";
 import { WeeklyReviewCard } from "@/components/weekly-review-card";
 
 export function AnalyticsView() {
   const getMonthlyAnalytics = useAppStore((s) => s.getMonthlyAnalytics);
+  const tasks = useAppStore((s) => s.tasks);
   const analytics = getMonthlyAnalytics();
+  const chartMax = Math.max(getMaxDailyStars(tasks), 1);
 
   return (
     <div className="space-y-4">
@@ -89,7 +92,7 @@ export function AnalyticsView() {
                   tick={{ fontSize: 10 }}
                   interval="preserveStartEnd"
                 />
-                <YAxis domain={[0, 4]} tick={{ fontSize: 10 }} width={20} />
+                <YAxis domain={[0, chartMax]} tick={{ fontSize: 10 }} width={20} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "hsl(var(--card))",

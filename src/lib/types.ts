@@ -10,6 +10,10 @@ export interface Task {
   active: boolean;
   sortOrder: number;
   createdAt: string;
+  reminderEnabled: boolean;
+  reminderTime: string;
+  reminderFrequency: TaskReminderFrequency;
+  reminderDays: number[];
 }
 
 export interface DailyEntry {
@@ -28,6 +32,13 @@ export type ReminderFrequency =
   | "every_2h"
   | "every_4h"
   | "every_6h";
+
+export type TaskReminderFrequency =
+  | "once"
+  | "daily"
+  | "weekdays"
+  | "weekends"
+  | "custom";
 
 export interface AppSettings {
   id: number;

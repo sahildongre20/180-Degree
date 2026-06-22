@@ -13,7 +13,7 @@ interface StarDisplayProps {
 
 export function StarDisplay({
   count,
-  max = 4,
+  max = 1,
   size = "md",
   animate = false,
 }: StarDisplayProps) {
@@ -22,10 +22,11 @@ export function StarDisplay({
     md: "h-6 w-6",
     lg: "h-8 w-8",
   };
+  const displayMax = Math.max(max, 1);
 
   return (
     <div className="flex items-center gap-1">
-      {Array.from({ length: max }).map((_, i) => (
+      {Array.from({ length: displayMax }).map((_, i) => (
         <Star
           key={i}
           className={cn(
@@ -43,20 +44,32 @@ export function StarDisplay({
   );
 }
 
-interface StarAnimationOverlayProps {
+interface CompletionModalProps {
   show: boolean;
-  starCount: number;
+  starsEarned: number;
+  dailyStars: number;
+  maxStars: number;
+  message: string;
+  taskName: string;
   onDismiss: () => void;
 }
 
-export function StarAnimationOverlay({
+function formatStars(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+export function CompletionModal({
   show,
-  starCount,
+  starsEarned,
+  dailyStars,
+  maxStars,
+  message,
+  taskName,
   onDismiss,
-}: StarAnimationOverlayProps) {
+}: CompletionModalProps) {
   useEffect(() => {
     if (show) {
-      const timer = setTimeout(onDismiss, 1500);
+      const timer = setTimeout(onDismiss, 2500);
       return () => clearTimeout(timer);
     }
   }, [show, onDismiss]);
@@ -65,12 +78,32 @@ export function StarAnimationOverlay({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-sm">
-      <div className="flex flex-col items-center gap-4 animate-in fade-in zoom-in duration-300">
-        <StarDisplay count={starCount} max={4} size="lg" animate />
-        <p className="text-2xl font-bold text-amber-400">
-          {starCount} {starCount === 1 ? "Star" : "Stars"}!
+      <div className="mx-4 w-full max-w-sm animate-in fade-in zoom-in rounded-2xl border border-amber-400/20 bg-card p-6 text-center shadow-xl duration-300">
+        <StarDisplay
+          count={dailyStars}
+          max={maxStars}
+          size="lg"
+          animate
+        />
+        <p className="mt-4 text-2xl font-bold text-amber-400">
+          +{formatStars(starsEarned)} Star{starsEarned === 1 ? "" : "s"} Earned
         </p>
+        <p className="mt-1 text-sm text-muted-foreground">{taskName}</p>
+
+        <div className="mt-5 rounded-xl bg-muted/50 px-4 py-3">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
+            Current Daily Progress
+          </p>
+          <p className="mt-1 text-xl font-semibold">
+            {formatStars(dailyStars)} / {formatStars(maxStars)} Stars
+          </p>
+        </div>
+
+        <p className="mt-5 text-sm font-medium text-foreground">{message}</p>
       </div>
     </div>
   );
 }
+
+/** @deprecated Use CompletionModal */
+export const StarAnimationOverlay = CompletionModal;

@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import { DEFAULT_REMINDER_FREQUENCY } from "./reminders";
+import { DEFAULT_TASK_REMINDER } from "./task-reminders";
 import { DEFAULT_TASKS } from "./constants";
 import type { AppSettings, DailyEntry, Task } from "./types";
 
@@ -30,6 +31,22 @@ class Sahil180DB extends Dexie {
               settings.reminderFrequency = DEFAULT_REMINDER_FREQUENCY;
             }
           })
+      );
+    this.version(3)
+      .stores({
+        tasks: "id, active, sortOrder, createdAt",
+        dailyEntries: "++id, date, taskId, [date+taskId]",
+        settings: "++id",
+      })
+      .upgrade((tx) =>
+        tx.table("tasks").toCollection().modify((task: Task) => {
+          if (task.reminderEnabled === undefined) {
+            task.reminderEnabled = DEFAULT_TASK_REMINDER.reminderEnabled;
+            task.reminderTime = DEFAULT_TASK_REMINDER.reminderTime;
+            task.reminderFrequency = DEFAULT_TASK_REMINDER.reminderFrequency;
+            task.reminderDays = [...DEFAULT_TASK_REMINDER.reminderDays];
+          }
+        })
       );
   }
 }

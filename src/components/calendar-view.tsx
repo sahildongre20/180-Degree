@@ -78,7 +78,8 @@ export function CalendarView() {
           const dateStr = format(day, "yyyy-MM-dd");
           const stats = getDayStars(dateStr, entries, tasks);
           const isFuture = day > new Date();
-          const intensity = stats.stars / 4;
+          const intensity =
+            stats.maxStars > 0 ? stats.stars / stats.maxStars : 0;
 
           return (
             <button
